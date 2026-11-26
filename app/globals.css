@@ -1,17 +1,25 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: dark;
+  --bg: #090c10;
+  --surface: #151b24;
+  --surface-2: #1b2330;
+  --ink: #eef3f8;
+  --muted: #8b98a8;
+  --line: #2a3444;
+  --accent: #3ecfcf;
+  --accent-ink: #9aeeee;
+  --on: #3dcf8e;
+  --on-soft: color-mix(in srgb, var(--on) 16%, transparent);
+  --off: #ff7a62;
+  --off-soft: color-mix(in srgb, var(--off) 16%, transparent);
+  --font-sans: "Manrope", sans-serif;
+  --font-display: "Onest", sans-serif;
+  --radius: 0.9rem;
 }
 
 html {
   height: 100%;
+  color-scheme: dark;
 }
 
 html,
@@ -22,11 +30,9 @@ body {
 
 body {
   min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -39,11 +45,9 @@ body {
 
 a {
   color: inherit;
-  text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+button,
+select {
+  color: inherit;
 }

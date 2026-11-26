@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Графіки відключень HOE
 
-## Getting Started
+PWA для перегляду погодинних відключень [Хмельницькобленерго](https://hoe.com.ua/page/pogodinni-vidkljuchennja) для однієї підчерги (за замовчуванням `2.1`).
 
-First, run the development server:
+Працює на Android і iPhone через браузер; можна додати на головний екран. Безкоштовно, без App Store / Play Store і без push.
+
+## Можливості
+
+- Ручний вибір черги `1.1`–`6.2` (зберігається локально)
+- Графік на опубліковані дні + timeline на 24 години
+- Статус «зараз світло є / немає»
+- Автооновлення: при відкритті / поверненні в додаток і кожні 10 хвилин, поки відкритий
+- Серверний кеш ~5 хв, щоб не перевантажувати сайт HOE
+
+## Локальний запуск
+
+Потрібен Node.js 20+.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Відкрийте [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Деплой на Vercel (безкоштовно)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Завантажте репозиторій на GitHub / GitLab / Bitbucket.
+2. Імпортуйте проєкт у [Vercel](https://vercel.com/new) (framework: Next.js визнається автоматично).
+3. Deploy → отримаєте публічний URL.
 
-## Learn More
+Або з CLI:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx vercel
+npx vercel --prod
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Встановлення на телефон
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **iPhone (Safari):** Поділитися → На початковий екран
+- **Android (Chrome):** меню → Додати на головний екран / Install app
 
-## Deploy on Vercel
+## Примітка щодо даних
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Офіційного API немає. Додаток читає HTML сторінки HOE і парсить текстові блоки графіків. Якщо формат сторінки зміниться, парсер може потребувати оновлення.

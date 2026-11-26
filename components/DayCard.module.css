@@ -1,0 +1,101 @@
+.card {
+  padding: 1.15rem 1.15rem 1.25rem;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  border: 1px solid var(--line);
+}
+
+.card[data-today="true"] {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.card[data-tomorrow="true"] .badge {
+  background: color-mix(in srgb, var(--on) 18%, transparent);
+  color: color-mix(in srgb, var(--on) 75%, white);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: capitalize;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.22rem 0.48rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-ink);
+}
+
+.note {
+  margin-top: 0.28rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.queue {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  list-style: none;
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.empty {
+  margin-top: 0.9rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.55rem;
+  background: var(--off-soft);
+  border: 1px solid color-mix(in srgb, var(--off) 22%, transparent);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+}
+
+.duration {
+  color: var(--muted);
+}
