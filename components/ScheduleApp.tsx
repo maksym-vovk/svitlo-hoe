@@ -41,6 +41,7 @@ export function ScheduleApp() {
   const todayIso = useKyivToday();
 
   const [data, setData] = useState<ScheduleResponse | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,7 +62,9 @@ export function ScheduleApp() {
       if (!res.ok) {
         throw new Error(json.error || "Помилка завантаження");
       }
+      const checked = new Date().toISOString();
       setData(json);
+      setCheckedAt(checked);
       setLoading(false);
       if (json.error) {
         setJustUpdated(false);
@@ -84,20 +87,18 @@ export function ScheduleApp() {
   }, []);
 
   useEffect(() => {
+    // Open / return to app: always re-fetch from HOE (bypass server cache).
     const initial = window.setTimeout(() => {
-      void load(false);
+      void load(true);
     }, 0);
 
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        void load(false);
+        void load(true);
       }
     };
-    const onFocus = () => {
-      void load(false);
-    };
+    window.addEventListener("focus", onVisible);
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onFocus);
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         void load(false);
@@ -107,8 +108,8 @@ export function ScheduleApp() {
     return () => {
       window.clearTimeout(initial);
       if (updatedTimer.current) window.clearTimeout(updatedTimer.current);
+      window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onFocus);
       window.clearInterval(poll);
     };
   }, [load]);
@@ -169,10 +170,10 @@ export function ScheduleApp() {
         >
           {refreshing ? (
             "Оновлення…"
-          ) : data?.fetchedAt ? (
+          ) : checkedAt ? (
             <>
-              Оновлено {formatFetchedAt(data.fetchedAt)}
-              {data.cached ? (
+              Оновлено {formatFetchedAt(checkedAt)}
+              {data?.cached ? (
                 <span className={styles.updatedMeta}> · з кешу</span>
               ) : null}
               {justUpdated ? (
