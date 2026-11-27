@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { parseHoeSchedule, SOURCE_URL } from "@/lib/parseHoeSchedule";
+import { loadHoeSchedule } from "@/lib/fetchHoeSchedule";
+import { SOURCE_URL } from "@/lib/parseHoeSchedule";
 import type { ScheduleResponse } from "@/lib/types";
+import { validateSchedule } from "@/lib/validateSchedule";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 15_000;
-const USER_AGENT =
-  "electricity-app/1.0 (personal schedule viewer; contact: local)";
 
 type CacheEntry = {
   expiresAt: number;
@@ -13,26 +12,39 @@ type CacheEntry = {
 };
 
 let cache: CacheEntry | null = null;
+let lastGood: ScheduleResponse | null = null;
 
-async function fetchHoeHtml(): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(SOURCE_URL, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
-      },
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      throw new Error(`HOE responded with ${res.status}`);
-    }
-    return await res.text();
-  } finally {
-    clearTimeout(timer);
+function withMeta(
+  payload: Omit<ScheduleResponse, "fetchedAt"> & { fetchedAt?: string },
+  extra?: Partial<ScheduleResponse>,
+): ScheduleResponse {
+  return {
+    days: payload.days,
+    fetchedAt: payload.fetchedAt ?? new Date().toISOString(),
+    source: payload.source || SOURCE_URL,
+    ...extra,
+  };
+}
+
+async function loadFresh(): Promise<ScheduleResponse> {
+  const loaded = await loadHoeSchedule();
+  const validation = validateSchedule(loaded.days, { requireDays: true });
+  if (!validation.ok) {
+    throw new Error(validation.reason);
   }
+
+  const payload = withMeta(
+    {
+      days: loaded.days,
+      source: loaded.source || SOURCE_URL,
+    },
+    loaded.warning
+      ? { warning: loaded.warning, stale: false }
+      : { stale: false },
+  );
+
+  lastGood = { ...payload, cached: false };
+  return payload;
 }
 
 async function loadSchedule(force: boolean): Promise<ScheduleResponse> {
@@ -41,13 +53,7 @@ async function loadSchedule(force: boolean): Promise<ScheduleResponse> {
     return { ...cache.payload, cached: true };
   }
 
-  const html = await fetchHoeHtml();
-  const days = parseHoeSchedule(html);
-  const payload: ScheduleResponse = {
-    days,
-    fetchedAt: new Date().toISOString(),
-    source: SOURCE_URL,
-  };
+  const payload = await loadFresh();
   cache = { expiresAt: now + CACHE_TTL_MS, payload };
   return { ...payload, cached: false };
 }
@@ -59,13 +65,23 @@ export async function GET(request: Request) {
   try {
     const payload = await loadSchedule(force);
     return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "no-store",
-      },
+      headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Не вдалося завантажити графік";
+
+    if (lastGood) {
+      return NextResponse.json(
+        {
+          ...lastGood,
+          cached: true,
+          stale: true,
+          error: message,
+        },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     if (cache) {
       return NextResponse.json(
@@ -75,7 +91,7 @@ export async function GET(request: Request) {
           stale: true,
           error: message,
         },
-        { status: 200 },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
       );
     }
 

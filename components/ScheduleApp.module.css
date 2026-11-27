@@ -145,13 +145,31 @@
   background: var(--surface);
 }
 
-.error {
+.error,
+.notice {
   padding: 0.8rem 0.95rem;
   border-radius: 0.8rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.error {
   background: var(--off-soft);
   border: 1px solid color-mix(in srgb, var(--off) 35%, var(--line));
   color: #ffc2b6;
-  font-size: 0.88rem;
+}
+
+.notice {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  color: var(--accent-ink);
+}
+
+.error a,
+.notice a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .days {

@@ -14,6 +14,9 @@ export type ScheduleResponse = {
   fetchedAt: string;
   source: string;
   cached?: boolean;
+  stale?: boolean;
+  warning?: string;
+  error?: string;
 };
 
 export const QUEUES = [

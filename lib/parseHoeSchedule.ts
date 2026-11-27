@@ -165,7 +165,7 @@ function minutesFrom(value: string): number {
   return h * 60 + m;
 }
 
-function mergeIntervals(a: Interval[], b: Interval[]): Interval[] {
+export function mergeIntervals(a: Interval[], b: Interval[]): Interval[] {
   const all = [...a, ...b].sort(
     (x, y) => minutesFrom(x.from) - minutesFrom(y.from),
   );

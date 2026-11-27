@@ -66,9 +66,21 @@ export function ScheduleApp() {
       setData(json);
       setCheckedAt(checked);
       setLoading(false);
-      if (json.error) {
+      if (json.error || json.stale) {
         setJustUpdated(false);
-        setError(`Показано кеш: ${json.error}`);
+        setError(
+          json.error
+            ? `Показано збережені дані: ${json.error}`
+            : "Дані можуть бути застарілими",
+        );
+      } else if (json.warning) {
+        setJustUpdated(true);
+        setError(`Часткове завантаження: ${json.warning}`);
+        if (updatedTimer.current) window.clearTimeout(updatedTimer.current);
+        updatedTimer.current = window.setTimeout(
+          () => setJustUpdated(false),
+          2500,
+        );
       } else {
         setJustUpdated(true);
         if (updatedTimer.current) window.clearTimeout(updatedTimer.current);
@@ -256,7 +268,25 @@ export function ScheduleApp() {
         )}
       </section>
 
-      {error ? <p className={styles.error}>{error}</p> : null}
+      {error ? (
+        <p
+          className={
+            data?.stale || data?.error ? styles.error : styles.notice
+          }
+        >
+          {error}
+          {data?.stale ? (
+            <>
+              {" "}
+              Перевірте також{" "}
+              <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+                hoe.com.ua
+              </a>
+              .
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <section className={styles.days}>
         {loading && !data ? (
