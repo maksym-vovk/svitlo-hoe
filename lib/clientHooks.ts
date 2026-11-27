@@ -11,45 +11,84 @@ export function useIsClient(): boolean {
   );
 }
 
-function subscribeSecondClock(onStoreChange: () => void): () => void {
-  let intervalId = 0;
-  let timeoutId = 0;
+type Listener = () => void;
 
-  const clear = () => {
-    window.clearInterval(intervalId);
-    window.clearTimeout(timeoutId);
-  };
+let cachedNow: KyivDateTime | null = null;
+let intervalId = 0;
+let timeoutId = 0;
+const listeners = new Set<Listener>();
 
-  const start = () => {
-    clear();
-    const msToNextSecond = 1000 - (Date.now() % 1000);
-    timeoutId = window.setTimeout(() => {
-      onStoreChange();
-      intervalId = window.setInterval(onStoreChange, 1000);
-    }, msToNextSecond);
-  };
+function readCachedNow(): KyivDateTime {
+  const next = getKyivDateTime(new Date());
+  if (
+    cachedNow &&
+    cachedNow.date === next.date &&
+    cachedNow.hour === next.hour &&
+    cachedNow.minute === next.minute
+  ) {
+    return cachedNow;
+  }
+  cachedNow = next;
+  return cachedNow;
+}
 
-  const onVisible = () => {
-    if (document.visibilityState === "visible") {
-      onStoreChange();
-      start();
-    }
-  };
+function emit() {
+  readCachedNow();
+  for (const listener of listeners) listener();
+}
 
-  start();
-  document.addEventListener("visibilitychange", onVisible);
+function clearClock() {
+  window.clearInterval(intervalId);
+  window.clearTimeout(timeoutId);
+  intervalId = 0;
+  timeoutId = 0;
+}
+
+function startClock() {
+  clearClock();
+  const msToNextMinute = 60_000 - (Date.now() % 60_000);
+  timeoutId = window.setTimeout(() => {
+    emit();
+    intervalId = window.setInterval(emit, 60_000);
+  }, msToNextMinute);
+}
+
+function onVisibility() {
+  if (document.visibilityState === "visible") {
+    emit();
+    startClock();
+  }
+}
+
+function subscribeMinuteClock(onStoreChange: Listener): () => void {
+  const wasEmpty = listeners.size === 0;
+  listeners.add(onStoreChange);
+
+  if (wasEmpty) {
+    readCachedNow();
+    startClock();
+    document.addEventListener("visibilitychange", onVisibility);
+  }
+
   return () => {
-    clear();
-    document.removeEventListener("visibilitychange", onVisible);
+    listeners.delete(onStoreChange);
+    if (listeners.size === 0) {
+      clearClock();
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
   };
 }
 
-function readKyivNow(): KyivDateTime {
-  return getKyivDateTime(new Date());
+function getServerSnapshot(): KyivDateTime | null {
+  return null;
 }
 
 export function useKyivNow(): KyivDateTime | null {
-  return useSyncExternalStore(subscribeSecondClock, readKyivNow, () => null);
+  return useSyncExternalStore(
+    subscribeMinuteClock,
+    readCachedNow,
+    getServerSnapshot,
+  );
 }
 
 export function useKyivNowMinutes(): number | null {

@@ -129,32 +129,28 @@ function dayOrdinal(isoDate: string): number {
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 }
 
-export function secondsUntilKyiv(
+export function minutesUntilKyiv(
   targetDate: string,
   targetHhMm: string,
   now: KyivDateTime,
 ): number {
-  const targetMinutes = minutesFromHhMm(targetHhMm);
   const targetTotal =
-    dayOrdinal(targetDate) * 86_400 + targetMinutes * 60;
-  const nowTotal =
-    dayOrdinal(now.date) * 86_400 +
-    now.hour * 3600 +
-    now.minute * 60 +
-    now.second;
+    dayOrdinal(targetDate) * (24 * 60) + minutesFromHhMm(targetHhMm);
+  const nowTotal = dayOrdinal(now.date) * (24 * 60) + now.minutes;
   return Math.max(0, targetTotal - nowTotal);
 }
 
-export function formatCountdown(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(s / 3600);
-  const minutes = Math.floor((s % 3600) / 60);
-  const seconds = s % 60;
-  const parts: string[] = [];
-  if (hours > 0) parts.push(`${hours} год`);
-  if (minutes > 0 || hours > 0) parts.push(`${minutes} хв`);
-  parts.push(`${seconds} с`);
-  return parts.join("\u00a0");
+/** e.g. "2 год 15 хв" or "45 хв" (no hours when under 1h). */
+export function formatCountdown(totalMinutes: number): string {
+  const total = Math.max(0, Math.floor(totalMinutes));
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours > 0) {
+    return minutes > 0
+      ? `${hours} год\u00a0${minutes} хв`
+      : `${hours} год`;
+  }
+  return `${minutes} хв`;
 }
 
 export function formatUkDate(isoDate: string): string {

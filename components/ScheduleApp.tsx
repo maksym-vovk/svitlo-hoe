@@ -11,7 +11,7 @@ import {
   formatFetchedAt,
   getNextPowerEvent,
   isOffAt,
-  secondsUntilKyiv,
+  minutesUntilKyiv,
 } from "@/lib/scheduleUtils";
 import {
   DEFAULT_QUEUE,
@@ -142,9 +142,9 @@ export function ScheduleApp() {
         )
       : null;
 
-  const countdownSeconds =
+  const countdownMinutes =
     nextEvent && kyivNow
-      ? secondsUntilKyiv(nextEvent.date, nextEvent.time, kyivNow)
+      ? minutesUntilKyiv(nextEvent.date, nextEvent.time, kyivNow)
       : null;
 
   return (
@@ -211,9 +211,9 @@ export function ScheduleApp() {
         {power === "off" && (
           <>
             <strong>Зараз світла немає</strong>
-            {countdownSeconds != null && nextEvent ? (
+            {countdownMinutes != null && nextEvent ? (
               <span>
-                Увімкнення через {formatCountdown(countdownSeconds)}
+                Увімкнення через {formatCountdown(countdownMinutes)}
                 <span className={styles.statusTime}>
                   {" "}
                   · о {nextEvent.time === "24:00" ? "00:00" : nextEvent.time}
@@ -227,9 +227,9 @@ export function ScheduleApp() {
         {power === "on" && (
           <>
             <strong>Зараз світло є</strong>
-            {countdownSeconds != null && nextEvent ? (
+            {countdownMinutes != null && nextEvent ? (
               <span>
-                Відключення через {formatCountdown(countdownSeconds)}
+                Відключення через {formatCountdown(countdownMinutes)}
                 <span className={styles.statusTime}>
                   {" "}
                   · о {nextEvent.time}
