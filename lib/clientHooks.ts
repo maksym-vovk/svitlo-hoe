@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { getKyivDateTime, type KyivDateTime } from "@/lib/scheduleUtils";
 
 export function useIsClient(): boolean {
   return useSyncExternalStore(
@@ -10,7 +11,7 @@ export function useIsClient(): boolean {
   );
 }
 
-function subscribeKyivClock(onStoreChange: () => void): () => void {
+function subscribeSecondClock(onStoreChange: () => void): () => void {
   let intervalId = 0;
   let timeoutId = 0;
 
@@ -21,11 +22,11 @@ function subscribeKyivClock(onStoreChange: () => void): () => void {
 
   const start = () => {
     clear();
-    const msToNextMinute = 60_000 - (Date.now() % 60_000);
+    const msToNextSecond = 1000 - (Date.now() % 1000);
     timeoutId = window.setTimeout(() => {
       onStoreChange();
-      intervalId = window.setInterval(onStoreChange, 60_000);
-    }, msToNextMinute);
+      intervalId = window.setInterval(onStoreChange, 1000);
+    }, msToNextSecond);
   };
 
   const onVisible = () => {
@@ -43,39 +44,22 @@ function subscribeKyivClock(onStoreChange: () => void): () => void {
   };
 }
 
-function getKyivNowMinutes(): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Kyiv",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date());
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-  return hour * 60 + minute;
+function readKyivNow(): KyivDateTime {
+  return getKyivDateTime(new Date());
+}
+
+export function useKyivNow(): KyivDateTime | null {
+  return useSyncExternalStore(subscribeSecondClock, readKyivNow, () => null);
 }
 
 export function useKyivNowMinutes(): number | null {
-  return useSyncExternalStore(
-    subscribeKyivClock,
-    getKyivNowMinutes,
-    () => null,
-  );
-}
-
-function getKyivToday(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Kyiv",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-  return `${map.year}-${map.month}-${map.day}`;
+  const now = useKyivNow();
+  return now?.minutes ?? null;
 }
 
 export function useKyivToday(): string | null {
-  return useSyncExternalStore(subscribeKyivClock, getKyivToday, () => null);
+  const now = useKyivNow();
+  return now?.date ?? null;
 }
 
 const QUEUE_EVENT = "hoe-queue-change";

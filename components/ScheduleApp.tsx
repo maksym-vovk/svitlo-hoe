@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DayCard } from "@/components/DayCard";
+import { DayPlaceholder } from "@/components/DayPlaceholder";
 import { InstallHint } from "@/components/InstallHint";
+import { useKyivNow, useStoredQueue } from "@/lib/clientHooks";
 import {
-  useKyivNowMinutes,
-  useKyivToday,
-  useStoredQueue,
-} from "@/lib/clientHooks";
-import {
-  findDay,
+  filterTodayTomorrow,
+  formatCountdown,
   formatFetchedAt,
+  getNextPowerEvent,
   isOffAt,
-  sortDaysForDisplay,
+  secondsUntilKyiv,
 } from "@/lib/scheduleUtils";
 import {
   DEFAULT_QUEUE,
@@ -37,8 +36,9 @@ export function ScheduleApp() {
     isQueueId,
   );
   const queue = isQueueId(queueValue) ? queueValue : DEFAULT_QUEUE;
-  const kyivNowMinutes = useKyivNowMinutes();
-  const todayIso = useKyivToday();
+  const kyivNow = useKyivNow();
+  const todayIso = kyivNow?.date ?? null;
+  const kyivNowMinutes = kyivNow?.minutes ?? null;
 
   const [data, setData] = useState<ScheduleResponse | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
@@ -87,7 +87,6 @@ export function ScheduleApp() {
   }, []);
 
   useEffect(() => {
-    // Open / return to app: always re-fetch from HOE (bypass server cache).
     const initial = window.setTimeout(() => {
       void load(true);
     }, 0);
@@ -114,7 +113,12 @@ export function ScheduleApp() {
     };
   }, [load]);
 
-  const today = todayIso ? findDay(data?.days ?? [], todayIso) : undefined;
+  const windowDays = todayIso
+    ? filterTodayTomorrow(data?.days ?? [], todayIso)
+    : null;
+  const today = windowDays?.today;
+  const tomorrow = windowDays?.tomorrow;
+
   let power: "on" | "off" | "unknown" = "unknown";
   if (kyivNowMinutes != null && today?.queues[queue]) {
     power = isOffAt(
@@ -125,6 +129,23 @@ export function ScheduleApp() {
       ? "off"
       : "on";
   }
+
+  const nextEvent =
+    power !== "unknown" && todayIso && kyivNowMinutes != null
+      ? getNextPowerEvent(
+          power,
+          today,
+          tomorrow,
+          queue,
+          kyivNowMinutes,
+          todayIso,
+        )
+      : null;
+
+  const countdownSeconds =
+    nextEvent && kyivNow
+      ? secondsUntilKyiv(nextEvent.date, nextEvent.time, kyivNow)
+      : null;
 
   return (
     <div className={styles.app}>
@@ -190,13 +211,37 @@ export function ScheduleApp() {
         {power === "off" && (
           <>
             <strong>Зараз світла немає</strong>
-            <span>За графіком черги {queue}</span>
+            {countdownSeconds != null && nextEvent ? (
+              <span>
+                Увімкнення через {formatCountdown(countdownSeconds)}
+                <span className={styles.statusTime}>
+                  {" "}
+                  · о {nextEvent.time === "24:00" ? "00:00" : nextEvent.time}
+                </span>
+              </span>
+            ) : (
+              <span>За графіком черги {queue}</span>
+            )}
           </>
         )}
         {power === "on" && (
           <>
             <strong>Зараз світло є</strong>
-            <span>За графіком черги {queue}</span>
+            {countdownSeconds != null && nextEvent ? (
+              <span>
+                Відключення через {formatCountdown(countdownSeconds)}
+                <span className={styles.statusTime}>
+                  {" "}
+                  · о {nextEvent.time}
+                </span>
+              </span>
+            ) : (
+              <span>
+                {tomorrow
+                  ? `Немає наступних відключень у відомому графіку`
+                  : `Наступне відключення — коли з’явиться графік на завтра`}
+              </span>
+            )}
           </>
         )}
         {power === "unknown" && (
@@ -217,19 +262,32 @@ export function ScheduleApp() {
         {loading && !data ? (
           <p className={styles.muted}>Завантаження графіка…</p>
         ) : null}
-        {!loading && data && data.days.length === 0 ? (
-          <p className={styles.muted}>
-            На сторінці HOE зараз немає текстових графіків.
-          </p>
+
+        {!loading && todayIso && windowDays ? (
+          <>
+            {today ? (
+              <DayCard
+                day={today}
+                queue={queue}
+                nowMinutes={kyivNowMinutes}
+              />
+            ) : (
+              <DayPlaceholder date={todayIso} badge="сьогодні" />
+            )}
+            {tomorrow ? (
+              <DayCard
+                day={tomorrow}
+                queue={queue}
+                nowMinutes={kyivNowMinutes}
+              />
+            ) : (
+              <DayPlaceholder
+                date={windowDays.tomorrowIso}
+                badge="завтра"
+              />
+            )}
+          </>
         ) : null}
-        {sortDaysForDisplay(data?.days ?? [], todayIso).map((day) => (
-          <DayCard
-            key={day.date}
-            day={day}
-            queue={queue}
-            nowMinutes={kyivNowMinutes}
-          />
-        ))}
       </section>
 
       <footer className={styles.footer}>

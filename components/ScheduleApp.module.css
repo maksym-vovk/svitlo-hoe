@@ -126,6 +126,11 @@
   color: var(--muted);
 }
 
+.statusTime {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .status[data-state="on"] {
   background: linear-gradient(160deg, var(--on-soft), var(--surface));
   border-color: color-mix(in srgb, var(--on) 40%, var(--line));
