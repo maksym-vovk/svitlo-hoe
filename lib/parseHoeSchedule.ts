@@ -2,10 +2,38 @@ import type { DaySchedule, Interval } from "./types";
 
 const SOURCE_URL = "https://hoe.com.ua/page/pogodinni-vidkljuchennja";
 
-const DATE_IN_LINE_RE = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
+const UK_MONTHS: Record<string, number> = {
+  січня: 1,
+  лютого: 2,
+  березня: 3,
+  квітня: 4,
+  травня: 5,
+  червня: 6,
+  липня: 7,
+  серпня: 8,
+  вересня: 9,
+  жовтня: 10,
+  листопада: 11,
+  грудня: 12,
+};
+
+const UK_MONTH_PATTERN = Object.keys(UK_MONTHS).join("|");
+const DATE_DOT_RE = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
+const DATE_UK_RE = new RegExp(
+  `(\\d{1,2})\\s+(${UK_MONTH_PATTERN})(?:\\s+(\\d{4}))?`,
+  "i",
+);
 const QUEUE_LINE_RE =
   /Підчерга\s+(\d)\.(\d)\s*[–—\-]\s*([0-9:;\s\-–—]+)/gi;
 const INTERVAL_RE = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g;
+
+type RawBlock = {
+  index: number;
+  date: string;
+  note: string | null;
+  queues: Record<string, Interval[]>;
+  additional: boolean;
+};
 
 function stripHtml(html: string): string {
   return html
@@ -69,26 +97,51 @@ function parseIntervals(raw: string): Interval[] {
   return intervals;
 }
 
-function isScheduleHeader(line: string): boolean {
-  const lower = line.toLowerCase();
-  return (
-    (lower.includes("гпв") || lower.includes("погодинних відключень")) &&
-    DATE_IN_LINE_RE.test(line)
-  );
+function inferDefaultYear(text: string): number {
+  const years: number[] = [];
+  const re = /(\d{1,2})\.(\d{1,2})\.(\d{4})/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    years.push(Number(match[3]));
+  }
+  if (years.length > 0) return years[0];
+  return new Date().getFullYear();
 }
 
-function extractDate(line: string): string | null {
-  const match = line.match(DATE_IN_LINE_RE);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  return toIsoDate(day, month, year);
+function extractDate(line: string, defaultYear: number): string | null {
+  const dotted = line.match(DATE_DOT_RE);
+  if (dotted) {
+    const day = Number(dotted[1]);
+    const month = Number(dotted[2]);
+    const year = Number(dotted[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return toIsoDate(day, month, year);
+    }
+  }
+
+  const uk = line.match(DATE_UK_RE);
+  if (uk) {
+    const day = Number(uk[1]);
+    const month = UK_MONTHS[uk[2].toLowerCase()];
+    const year = uk[3] ? Number(uk[3]) : defaultYear;
+    if (month && day >= 1 && day <= 31) {
+      return toIsoDate(day, month, year);
+    }
+  }
+
+  return null;
+}
+
+function isScheduleHeader(line: string): boolean {
+  const lower = line.toLowerCase();
+  const hasGpv =
+    lower.includes("гпв") || lower.includes("погодинних відключень");
+  if (!hasGpv) return false;
+  return DATE_DOT_RE.test(line) || DATE_UK_RE.test(line);
 }
 
 function extractNote(line: string): string | null {
-  const updated = line.match(/\(\s*оновлено\s+([^)]+)\)/i);
+  const updated = line.match(/\(\s*оновлено\s*,?\s*([^)]+)\)/i);
   if (updated) return `оновлено ${updated[1].trim()}`;
   return null;
 }
@@ -107,41 +160,74 @@ function parseQueuesFromBlock(block: string): Record<string, Interval[]> {
   return queues;
 }
 
+function minutesFrom(value: string): number {
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function mergeIntervals(a: Interval[], b: Interval[]): Interval[] {
+  const all = [...a, ...b].sort(
+    (x, y) => minutesFrom(x.from) - minutesFrom(y.from),
+  );
+  const merged: Interval[] = [];
+  for (const iv of all) {
+    const last = merged[merged.length - 1];
+    if (!last) {
+      merged.push({ ...iv });
+      continue;
+    }
+    if (minutesFrom(iv.from) <= minutesFrom(last.to)) {
+      if (minutesFrom(iv.to) > minutesFrom(last.to)) {
+        last.to = iv.to;
+      }
+    } else {
+      merged.push({ ...iv });
+    }
+  }
+  return merged;
+}
+
+function isFullSchedule(queues: Record<string, Interval[]>): boolean {
+  return Object.keys(queues).length >= 6;
+}
+
 /**
  * Parses HOE schedule page HTML into per-day queue intervals.
- * First occurrence of a date wins (page lists newest updates first).
+ * Full day schedules are the base; newer partial / "додаткові години"
+ * blocks overlay or merge on top.
  */
 export function parseHoeSchedule(html: string): DaySchedule[] {
   const text = stripHtml(html);
+  const defaultYear = inferDefaultYear(text);
   const cutoff = text.search(
     /Файли співставлення адрес|Перевірити чергу|Городоцький РЕМ/i,
   );
   const useful = cutoff === -1 ? text : text.slice(0, cutoff);
   const lines = useful.split("\n").map((l) => l.trim());
 
-  const byDate = new Map<string, DaySchedule>();
+  const blocks: RawBlock[] = [];
   let currentDate: string | null = null;
   let currentNote: string | null = null;
+  let currentAdditional = false;
   let currentLines: string[] = [];
+  let blockIndex = 0;
 
   const flush = () => {
     if (!currentDate) return;
-    if (byDate.has(currentDate)) {
-      currentDate = null;
-      currentNote = null;
-      currentLines = [];
-      return;
-    }
-    const queues = parseQueuesFromBlock(currentLines.join("\n"));
+    const body = currentLines.join("\n");
+    const queues = parseQueuesFromBlock(body);
     if (Object.keys(queues).length > 0) {
-      byDate.set(currentDate, {
+      blocks.push({
+        index: blockIndex++,
         date: currentDate,
         note: currentNote,
         queues,
+        additional: currentAdditional || /додатков/i.test(body),
       });
     }
     currentDate = null;
     currentNote = null;
+    currentAdditional = false;
     currentLines = [];
   };
 
@@ -153,19 +239,58 @@ export function parseHoeSchedule(html: string): DaySchedule[] {
 
     if (isScheduleHeader(line)) {
       flush();
-      currentDate = extractDate(line);
+      currentDate = extractDate(line, defaultYear);
       currentNote = extractNote(line);
+      currentAdditional = /додатков/i.test(line);
       currentLines = [];
       continue;
     }
 
     if (currentDate) {
+      if (/додатков/i.test(line)) currentAdditional = true;
       currentLines.push(line);
     }
   }
   flush();
 
-  return Array.from(byDate.values()).sort((a, b) =>
+  const dates = [...new Set(blocks.map((b) => b.date))];
+  const result: DaySchedule[] = [];
+
+  for (const date of dates) {
+    const dateBlocks = blocks.filter((b) => b.date === date);
+    const fullBlocks = dateBlocks.filter((b) => isFullSchedule(b.queues));
+    const base = fullBlocks[0] ?? dateBlocks[0];
+    if (!base) continue;
+
+    const queues: Record<string, Interval[]> = {};
+    for (const [id, intervals] of Object.entries(base.queues)) {
+      queues[id] = intervals.map((iv) => ({ ...iv }));
+    }
+
+    // Newer patches are above the base on the page (smaller index).
+    const newerPatches = dateBlocks
+      .filter((b) => b.index < base.index)
+      .sort((a, b) => b.index - a.index); // older patch first, newest last
+
+    let note = base.note;
+    for (const patch of newerPatches) {
+      if (patch.note) note = patch.note;
+      for (const [id, intervals] of Object.entries(patch.queues)) {
+        if (patch.additional && queues[id]) {
+          queues[id] = mergeIntervals(queues[id], intervals);
+        } else {
+          queues[id] = intervals.map((iv) => ({ ...iv }));
+        }
+      }
+    }
+
+    // If the newest block overall has a note, prefer it.
+    if (dateBlocks[0]?.note) note = dateBlocks[0].note;
+
+    result.push({ date, note, queues });
+  }
+
+  return result.sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
   );
 }
