@@ -141,8 +141,13 @@
   border-color: color-mix(in srgb, var(--off) 42%, var(--line));
 }
 
-.status[data-state="unknown"] {
+.status[data-state="unknown"],
+.status[data-state="loading"] {
   background: var(--surface);
+}
+
+.status[data-state="loading"] strong {
+  color: var(--accent-ink);
 }
 
 .error,

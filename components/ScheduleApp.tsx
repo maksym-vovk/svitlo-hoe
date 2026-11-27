@@ -219,8 +219,18 @@ export function ScheduleApp() {
         </p>
       </section>
 
-      <section className={styles.status} data-state={power} aria-live="polite">
-        {power === "off" && (
+      <section
+        className={styles.status}
+        data-state={loading && !data ? "loading" : power}
+        aria-live="polite"
+        aria-busy={loading && !data}
+      >
+        {loading && !data ? (
+          <>
+            <strong>Завантаження…</strong>
+            <span>Отримую графік з hoe.com.ua</span>
+          </>
+        ) : power === "off" ? (
           <>
             <strong>Зараз світла немає</strong>
             {countdownMinutes != null && nextEvent ? (
@@ -235,8 +245,7 @@ export function ScheduleApp() {
               <span>За графіком черги {queue}</span>
             )}
           </>
-        )}
-        {power === "on" && (
+        ) : power === "on" ? (
           <>
             <strong>Зараз світло є</strong>
             {countdownMinutes != null && nextEvent ? (
@@ -255,8 +264,7 @@ export function ScheduleApp() {
               </span>
             )}
           </>
-        )}
-        {power === "unknown" && (
+        ) : (
           <>
             <strong>Статус невідомий</strong>
             <span>
