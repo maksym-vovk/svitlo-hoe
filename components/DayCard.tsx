@@ -8,6 +8,7 @@ import {
   formatDuration,
   formatInterval,
   formatUkDate,
+  minutesFromHhMm,
 } from "@/lib/scheduleUtils";
 import { Timeline } from "./Timeline";
 import styles from "./DayCard.module.css";
@@ -17,6 +18,17 @@ type Props = {
   queue: string;
   nowMinutes: number | null;
 };
+
+function isActiveSegment(
+  from: string,
+  to: string,
+  nowMinutes: number | null,
+): boolean {
+  if (nowMinutes == null) return false;
+  const start = minutesFromHhMm(from);
+  const end = minutesFromHhMm(to);
+  return nowMinutes >= start && nowMinutes < end;
+}
 
 export function DayCard({ day, queue, nowMinutes }: Props) {
   const todayIso = useKyivToday();
@@ -54,22 +66,31 @@ export function DayCard({ day, queue, nowMinutes }: Props) {
 
       {intervals.length > 0 ? (
         <ul className={styles.list}>
-          {segments.map((segment) => (
-            <li
-              key={`${segment.kind}-${segment.from}-${segment.to}`}
-              data-kind={segment.kind}
-            >
-              <span className={styles.segmentMain}>
-                <span className={styles.kind}>
-                  {segment.kind === "off" ? "Немає світла" : "Є світло"}
+          {segments.map((segment) => {
+            const active =
+              isToday && isActiveSegment(segment.from, segment.to, marker);
+            return (
+              <li
+                key={`${segment.kind}-${segment.from}-${segment.to}`}
+                data-kind={segment.kind}
+                data-active={active ? "true" : "false"}
+                aria-current={active ? "true" : undefined}
+              >
+                <span className={styles.segmentMain}>
+                  <span className={styles.kind}>
+                    {segment.kind === "off" ? "Немає світла" : "Є світло"}
+                    {active ? (
+                      <span className={styles.nowBadge}>зараз</span>
+                    ) : null}
+                  </span>
+                  <span className={styles.time}>{formatInterval(segment)}</span>
                 </span>
-                <span className={styles.time}>{formatInterval(segment)}</span>
-              </span>
-              <span className={styles.duration}>
-                {formatDuration(segment.from, segment.to)}
-              </span>
-            </li>
-          ))}
+                <span className={styles.duration}>
+                  {formatDuration(segment.from, segment.to)}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className={styles.empty}>Для цієї черги інтервалів немає</p>

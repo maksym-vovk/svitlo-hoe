@@ -105,6 +105,23 @@
   border: 1px solid color-mix(in srgb, var(--on) 22%, transparent);
 }
 
+.list li[data-active="true"] {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  font-weight: 600;
+}
+
+.list li[data-active="true"][data-kind="off"] {
+  outline-color: color-mix(in srgb, var(--off) 75%, white);
+  background: color-mix(in srgb, var(--off) 28%, var(--surface));
+}
+
+.list li[data-active="true"][data-kind="on"] {
+  outline-color: color-mix(in srgb, var(--on) 75%, white);
+  background: color-mix(in srgb, var(--on) 28%, var(--surface));
+}
+
 .segmentMain {
   display: grid;
   gap: 0.12rem;
@@ -112,11 +129,25 @@
 }
 
 .kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--muted);
   text-transform: uppercase;
+}
+
+.nowBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent-ink);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
 }
 
 .list li[data-kind="off"] .kind {
