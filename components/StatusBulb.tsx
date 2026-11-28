@@ -21,13 +21,7 @@ export function StatusBulb({ state }: Props) {
       aria-hidden="true"
       title={label}
     >
-      <svg
-        className={styles.bulb}
-        viewBox="0 0 64 64"
-        width="42"
-        height="42"
-        role="img"
-      >
+      <svg className={styles.bulb} viewBox="0 0 64 64" role="img">
         <defs>
           <radialGradient id="bulbGlow" cx="50%" cy="38%" r="42%">
             <stop offset="0%" stopColor="#fff3c4" stopOpacity="0.9" />
