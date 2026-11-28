@@ -4,6 +4,7 @@ import type { DaySchedule } from "@/lib/types";
 import { useKyivToday } from "@/lib/clientHooks";
 import {
   addDaysIso,
+  buildDaySegments,
   formatDuration,
   formatInterval,
   formatUkDate,
@@ -20,6 +21,7 @@ type Props = {
 export function DayCard({ day, queue, nowMinutes }: Props) {
   const todayIso = useKyivToday();
   const intervals = day.queues[queue] ?? [];
+  const segments = buildDaySegments(intervals);
   const isToday = todayIso != null && day.date === todayIso;
   const isTomorrow =
     todayIso != null && day.date === addDaysIso(todayIso, 1);
@@ -52,11 +54,19 @@ export function DayCard({ day, queue, nowMinutes }: Props) {
 
       {intervals.length > 0 ? (
         <ul className={styles.list}>
-          {intervals.map((iv) => (
-            <li key={`${iv.from}-${iv.to}`}>
-              <span className={styles.time}>{formatInterval(iv)}</span>
+          {segments.map((segment) => (
+            <li
+              key={`${segment.kind}-${segment.from}-${segment.to}`}
+              data-kind={segment.kind}
+            >
+              <span className={styles.segmentMain}>
+                <span className={styles.kind}>
+                  {segment.kind === "off" ? "Немає світла" : "Є світло"}
+                </span>
+                <span className={styles.time}>{formatInterval(segment)}</span>
+              </span>
               <span className={styles.duration}>
-                {formatDuration(iv.from, iv.to)}
+                {formatDuration(segment.from, segment.to)}
               </span>
             </li>
           ))}

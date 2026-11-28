@@ -45,6 +45,59 @@ export function minutesFromHhMm(value: string): number {
   return h * 60 + m;
 }
 
+export function minutesToHhMm(total: number): string {
+  if (total >= 24 * 60) return "24:00";
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export type DaySegment = Interval & { kind: "on" | "off" };
+
+/** Full day timeline: outage gaps filled with power-on segments (00:00–24:00). */
+export function buildDaySegments(offIntervals: Interval[]): DaySegment[] {
+  if (!offIntervals.length) {
+    return [{ kind: "on", from: "00:00", to: "24:00" }];
+  }
+
+  const offs = [...offIntervals]
+    .map((iv) => ({
+      from: minutesFromHhMm(iv.from),
+      to: minutesFromHhMm(iv.to),
+    }))
+    .filter((iv) => iv.to > iv.from)
+    .sort((a, b) => a.from - b.from);
+
+  const segments: DaySegment[] = [];
+  let cursor = 0;
+
+  for (const off of offs) {
+    if (off.from > cursor) {
+      segments.push({
+        kind: "on",
+        from: minutesToHhMm(cursor),
+        to: minutesToHhMm(off.from),
+      });
+    }
+    segments.push({
+      kind: "off",
+      from: minutesToHhMm(off.from),
+      to: minutesToHhMm(off.to),
+    });
+    cursor = Math.max(cursor, off.to);
+  }
+
+  if (cursor < 24 * 60) {
+    segments.push({
+      kind: "on",
+      from: minutesToHhMm(cursor),
+      to: "24:00",
+    });
+  }
+
+  return segments;
+}
+
 export function isOffAt(
   intervals: Interval[] | undefined,
   hour: number,
