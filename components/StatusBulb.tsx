@@ -18,21 +18,21 @@ export function StatusBulb({ state }: Props) {
     <div className={styles.wrap} data-state={state} aria-hidden="true" title={label}>
       <svg
         className={styles.bulb}
-        viewBox="0 0 64 64"
-        width="44"
-        height="44"
+        viewBox="14 5 36 53"
+        width="36"
+        height="52"
         role="img"
       >
         <defs>
-          <radialGradient id="bulbGlow" cx="50%" cy="42%" r="50%">
+          <radialGradient id="bulbGlow" cx="50%" cy="42%" r="48%">
             <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.95" />
-            <stop offset="55%" stopColor="#f5c542" stopOpacity="0.55" />
+            <stop offset="55%" stopColor="#f5c542" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#f5c542" stopOpacity="0" />
           </radialGradient>
         </defs>
 
         {state === "on" ? (
-          <circle className={styles.glow} cx="32" cy="26" r="22" fill="url(#bulbGlow)" />
+          <circle className={styles.glow} cx="32" cy="26" r="16" fill="url(#bulbGlow)" />
         ) : null}
 
         <path

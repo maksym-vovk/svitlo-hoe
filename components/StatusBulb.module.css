@@ -1,9 +1,8 @@
 .wrap {
   flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
   display: grid;
   place-items: center;
+  line-height: 0;
 }
 
 .bulb {
