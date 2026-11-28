@@ -107,12 +107,19 @@
 }
 
 .status {
-  display: grid;
-  gap: 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
   padding: 1.05rem 1.1rem;
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
+}
+
+.statusText {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .status strong {

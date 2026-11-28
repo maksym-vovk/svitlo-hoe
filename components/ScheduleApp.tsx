@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DayCard } from "@/components/DayCard";
 import { DayPlaceholder } from "@/components/DayPlaceholder";
 import { InstallHint } from "@/components/InstallHint";
+import { StatusBulb } from "@/components/StatusBulb";
 import { useKyivNow, useStoredQueue } from "@/lib/clientHooks";
 import {
   filterTodayTomorrow,
@@ -225,55 +226,58 @@ export function ScheduleApp() {
         aria-live="polite"
         aria-busy={loading && !data}
       >
-        {loading && !data ? (
-          <>
-            <strong>Завантаження…</strong>
-            <span>Отримую графік з hoe.com.ua</span>
-          </>
-        ) : power === "off" ? (
-          <>
-            <strong>Зараз світла немає</strong>
-            {countdownMinutes != null && nextEvent ? (
-              <span>
-                Увімкнення через {formatCountdown(countdownMinutes)}
-                <span className={styles.statusTime}>
-                  {" "}
-                  · о {nextEvent.time === "24:00" ? "00:00" : nextEvent.time}
+        <StatusBulb state={loading && !data ? "loading" : power} />
+        <div className={styles.statusText}>
+          {loading && !data ? (
+            <>
+              <strong>Завантаження…</strong>
+              <span>Отримую графік з hoe.com.ua</span>
+            </>
+          ) : power === "off" ? (
+            <>
+              <strong>Зараз світла немає</strong>
+              {countdownMinutes != null && nextEvent ? (
+                <span>
+                  Увімкнення через {formatCountdown(countdownMinutes)}
+                  <span className={styles.statusTime}>
+                    {" "}
+                    · о {nextEvent.time === "24:00" ? "00:00" : nextEvent.time}
+                  </span>
                 </span>
-              </span>
-            ) : (
-              <span>За графіком черги {queue}</span>
-            )}
-          </>
-        ) : power === "on" ? (
-          <>
-            <strong>Зараз світло є</strong>
-            {countdownMinutes != null && nextEvent ? (
-              <span>
-                Відключення через {formatCountdown(countdownMinutes)}
-                <span className={styles.statusTime}>
-                  {" "}
-                  · о {nextEvent.time}
+              ) : (
+                <span>За графіком черги {queue}</span>
+              )}
+            </>
+          ) : power === "on" ? (
+            <>
+              <strong>Зараз світло є</strong>
+              {countdownMinutes != null && nextEvent ? (
+                <span>
+                  Відключення через {formatCountdown(countdownMinutes)}
+                  <span className={styles.statusTime}>
+                    {" "}
+                    · о {nextEvent.time}
+                  </span>
                 </span>
-              </span>
-            ) : (
+              ) : (
+                <span>
+                  {tomorrow
+                    ? `Немає наступних відключень у відомому графіку`
+                    : `Наступне відключення — коли з’явиться графік на завтра`}
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <strong>Статус невідомий</strong>
               <span>
-                {tomorrow
-                  ? `Немає наступних відключень у відомому графіку`
-                  : `Наступне відключення — коли з’явиться графік на завтра`}
+                {today
+                  ? `Немає даних для черги ${queue} на сьогодні`
+                  : "Графік на сьогодні ще не опублікований"}
               </span>
-            )}
-          </>
-        ) : (
-          <>
-            <strong>Статус невідомий</strong>
-            <span>
-              {today
-                ? `Немає даних для черги ${queue} на сьогодні`
-                : "Графік на сьогодні ще не опублікований"}
-            </span>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </section>
 
       {error ? (

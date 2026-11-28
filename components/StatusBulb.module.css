@@ -1,0 +1,82 @@
+.wrap {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+}
+
+.bulb {
+  display: block;
+  overflow: visible;
+}
+
+.glow {
+  opacity: 0.9;
+}
+
+.glass {
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+.filament {
+  transition: stroke 0.2s ease, opacity 0.2s ease;
+}
+
+.base {
+  fill: #6b7580;
+}
+
+.wrap[data-state="on"] .glass {
+  fill: #ffe7a0;
+  stroke: #f0c24a;
+  stroke-width: 1.5;
+}
+
+.wrap[data-state="on"] .filament {
+  stroke: #c98612;
+  opacity: 1;
+}
+
+.wrap[data-state="off"] .glass {
+  fill: #2a323c;
+  stroke: #5a6572;
+  stroke-width: 1.5;
+}
+
+.wrap[data-state="off"] .filament {
+  stroke: #7a8694;
+  opacity: 0.45;
+}
+
+.wrap[data-state="off"] .glow {
+  display: none;
+}
+
+.wrap[data-state="loading"] .glass,
+.wrap[data-state="unknown"] .glass {
+  fill: #243040;
+  stroke: #3ecfcf;
+  stroke-width: 1.5;
+  opacity: 0.75;
+}
+
+.wrap[data-state="loading"] .filament,
+.wrap[data-state="unknown"] .filament {
+  stroke: #3ecfcf;
+  opacity: 0.55;
+}
+
+.wrap[data-state="loading"] .bulb {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
