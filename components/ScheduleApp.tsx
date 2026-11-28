@@ -226,7 +226,6 @@ export function ScheduleApp() {
         aria-live="polite"
         aria-busy={loading && !data}
       >
-        <StatusBulb state={loading && !data ? "loading" : power} />
         <div className={styles.statusText}>
           {loading && !data ? (
             <>
@@ -278,6 +277,7 @@ export function ScheduleApp() {
             </>
           )}
         </div>
+        <StatusBulb state={loading && !data ? "loading" : power} />
       </section>
 
       {error ? (
