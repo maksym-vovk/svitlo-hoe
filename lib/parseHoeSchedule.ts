@@ -23,8 +23,9 @@ const DATE_UK_RE = new RegExp(
   `(\\d{1,2})\\s+(${UK_MONTH_PATTERN})(?:\\s+(\\d{4}))?`,
   "i",
 );
+// HOE sometimes writes "Підчерга 5.1." (trailing dot) before the dash.
 const QUEUE_LINE_RE =
-  /Підчерга\s+(\d)\.(\d)\s*[–—\-]\s*([0-9:;\s\-–—]+)/gi;
+  /Підчерга\s+(\d)\.(\d)\.?\s*[–—\-]\s*([0-9:;\s\-–—]+)/gi;
 const INTERVAL_RE = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g;
 
 type RawBlock = {
