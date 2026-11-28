@@ -14,7 +14,7 @@
   --off-soft: color-mix(in srgb, var(--off) 16%, transparent);
   --font-sans: "Manrope", sans-serif;
   --font-display: "Onest", sans-serif;
-  --radius: 0.9rem;
+  --radius: 0.7rem;
 }
 
 html {

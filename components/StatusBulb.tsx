@@ -19,8 +19,8 @@ export function StatusBulb({ state }: Props) {
       <svg
         className={styles.bulb}
         viewBox="0 0 64 64"
-        width="56"
-        height="56"
+        width="44"
+        height="44"
         role="img"
       >
         <defs>
