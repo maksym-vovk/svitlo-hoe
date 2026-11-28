@@ -24,8 +24,8 @@ export function StatusBulb({ state }: Props) {
       <svg
         className={styles.bulb}
         viewBox="0 0 64 64"
-        width="40"
-        height="40"
+        width="42"
+        height="42"
         role="img"
       >
         <defs>
@@ -51,9 +51,30 @@ export function StatusBulb({ state }: Props) {
           strokeWidth="1.8"
           strokeLinecap="round"
         />
-        <rect className={styles.base} x="25" y="43" width="14" height="2.8" rx="0.9" />
-        <rect className={styles.base} x="26.2" y="46.6" width="11.6" height="2.8" rx="0.9" />
-        <rect className={styles.base} x="27.5" y="50.2" width="9" height="3.2" rx="1.1" />
+        <rect
+          className={styles.base}
+          x="25"
+          y="43"
+          width="14"
+          height="2.8"
+          rx="0.9"
+        />
+        <rect
+          className={styles.base}
+          x="26.2"
+          y="46.6"
+          width="11.6"
+          height="2.8"
+          rx="0.9"
+        />
+        <rect
+          className={styles.base}
+          x="27.5"
+          y="50.2"
+          width="9"
+          height="3.2"
+          rx="1.1"
+        />
       </svg>
     </div>
   );

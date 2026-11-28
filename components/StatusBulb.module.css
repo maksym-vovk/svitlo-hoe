@@ -1,12 +1,8 @@
 .wrap {
   flex-shrink: 0;
-  width: 3.25rem;
-  height: 3.25rem;
   display: grid;
   place-items: center;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--surface-2) 80%, #000);
-  border: 1px solid var(--line);
+  line-height: 0;
 }
 
 .bulb {
@@ -26,12 +22,7 @@
 }
 
 .base {
-  fill: #7a8694;
-}
-
-.wrap[data-state="on"] {
-  background: color-mix(in srgb, var(--on) 14%, var(--surface));
-  border-color: color-mix(in srgb, var(--on) 35%, var(--line));
+  fill: #6b7580;
 }
 
 .wrap[data-state="on"] .glass {
@@ -45,11 +36,6 @@
   opacity: 1;
 }
 
-.wrap[data-state="off"] {
-  background: color-mix(in srgb, var(--off) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--off) 28%, var(--line));
-}
-
 .wrap[data-state="off"] .glass {
   fill: #2a323c;
   stroke: #5a6572;
@@ -58,13 +44,7 @@
 
 .wrap[data-state="off"] .filament {
   stroke: #7a8694;
-  opacity: 0.4;
-}
-
-.wrap[data-state="loading"],
-.wrap[data-state="unknown"] {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  opacity: 0.45;
 }
 
 .wrap[data-state="loading"] .glass,
@@ -72,7 +52,7 @@
   fill: #243040;
   stroke: #3ecfcf;
   stroke-width: 1.4;
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
 .wrap[data-state="loading"] .filament,
