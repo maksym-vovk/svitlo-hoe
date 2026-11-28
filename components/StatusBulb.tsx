@@ -15,40 +15,45 @@ export function StatusBulb({ state }: Props) {
           : "Статус невідомий";
 
   return (
-    <div className={styles.wrap} data-state={state} aria-hidden="true" title={label}>
+    <div
+      className={styles.wrap}
+      data-state={state}
+      aria-hidden="true"
+      title={label}
+    >
       <svg
         className={styles.bulb}
-        viewBox="14 5 36 53"
-        width="36"
-        height="52"
+        viewBox="0 0 64 64"
+        width="40"
+        height="40"
         role="img"
       >
         <defs>
-          <radialGradient id="bulbGlow" cx="50%" cy="42%" r="48%">
-            <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.95" />
-            <stop offset="55%" stopColor="#f5c542" stopOpacity="0.45" />
+          <radialGradient id="bulbGlow" cx="50%" cy="38%" r="42%">
+            <stop offset="0%" stopColor="#fff3c4" stopOpacity="0.9" />
+            <stop offset="60%" stopColor="#f5c542" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#f5c542" stopOpacity="0" />
           </radialGradient>
         </defs>
 
         {state === "on" ? (
-          <circle className={styles.glow} cx="32" cy="26" r="16" fill="url(#bulbGlow)" />
+          <circle cx="32" cy="24" r="20" fill="url(#bulbGlow)" />
         ) : null}
 
         <path
           className={styles.glass}
-          d="M32 6c-9.4 0-17 7.4-17 16.5 0 5.8 3 10.9 7.5 14.1V42c0 1.7 1.3 3 3 3h11c1.7 0 3-1.3 3-3v-5.4c4.5-3.2 7.5-8.3 7.5-14.1C49 13.4 41.4 6 32 6z"
+          d="M32 8c-8.3 0-15 6.6-15 14.7 0 5.2 2.7 9.7 6.7 12.5V40c0 1.5 1.2 2.7 2.7 2.7h11.2c1.5 0 2.7-1.2 2.7-2.7v-4.8c4-2.8 6.7-7.3 6.7-12.5C47 14.6 40.3 8 32 8z"
         />
         <path
           className={styles.filament}
-          d="M27 24c2.2 2.4 3.4 4.2 5 7.2 1.6-3 2.8-4.8 5-7.2"
+          d="M27.5 24c1.9 2.1 3 3.7 4.5 6.4 1.5-2.7 2.6-4.3 4.5-6.4"
           fill="none"
-          strokeWidth="2"
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
-        <rect className={styles.base} x="24" y="45" width="16" height="3.2" rx="1" />
-        <rect className={styles.base} x="25.5" y="49" width="13" height="3.2" rx="1" />
-        <rect className={styles.base} x="27" y="53" width="10" height="3.5" rx="1.2" />
+        <rect className={styles.base} x="25" y="43" width="14" height="2.8" rx="0.9" />
+        <rect className={styles.base} x="26.2" y="46.6" width="11.6" height="2.8" rx="0.9" />
+        <rect className={styles.base} x="27.5" y="50.2" width="9" height="3.2" rx="1.1" />
       </svg>
     </div>
   );

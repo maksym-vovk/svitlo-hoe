@@ -1,35 +1,43 @@
 .wrap {
   flex-shrink: 0;
+  width: 3.25rem;
+  height: 3.25rem;
   display: grid;
   place-items: center;
-  line-height: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--surface-2) 80%, #000);
+  border: 1px solid var(--line);
 }
 
 .bulb {
   display: block;
-  overflow: visible;
-}
-
-.glow {
-  opacity: 0.9;
 }
 
 .glass {
-  transition: fill 0.2s ease, stroke 0.2s ease;
+  transition:
+    fill 0.2s ease,
+    stroke 0.2s ease;
 }
 
 .filament {
-  transition: stroke 0.2s ease, opacity 0.2s ease;
+  transition:
+    stroke 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .base {
-  fill: #6b7580;
+  fill: #7a8694;
+}
+
+.wrap[data-state="on"] {
+  background: color-mix(in srgb, var(--on) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--on) 35%, var(--line));
 }
 
 .wrap[data-state="on"] .glass {
   fill: #ffe7a0;
   stroke: #f0c24a;
-  stroke-width: 1.5;
+  stroke-width: 1.4;
 }
 
 .wrap[data-state="on"] .filament {
@@ -37,27 +45,34 @@
   opacity: 1;
 }
 
+.wrap[data-state="off"] {
+  background: color-mix(in srgb, var(--off) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--off) 28%, var(--line));
+}
+
 .wrap[data-state="off"] .glass {
   fill: #2a323c;
   stroke: #5a6572;
-  stroke-width: 1.5;
+  stroke-width: 1.4;
 }
 
 .wrap[data-state="off"] .filament {
   stroke: #7a8694;
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
-.wrap[data-state="off"] .glow {
-  display: none;
+.wrap[data-state="loading"],
+.wrap[data-state="unknown"] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 
 .wrap[data-state="loading"] .glass,
 .wrap[data-state="unknown"] .glass {
   fill: #243040;
   stroke: #3ecfcf;
-  stroke-width: 1.5;
-  opacity: 0.75;
+  stroke-width: 1.4;
+  opacity: 0.85;
 }
 
 .wrap[data-state="loading"] .filament,
