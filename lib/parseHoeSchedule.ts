@@ -188,8 +188,29 @@ export function mergeIntervals(a: Interval[], b: Interval[]): Interval[] {
   return merged;
 }
 
+/**
+ * A full daily GPV lists all 12 subgroups (1.1–6.2).
+ * "Додаткові години" patches often touch 4–6 queues and must NOT be
+ * treated as the base day (that previously dropped missing queues).
+ */
 function isFullSchedule(queues: Record<string, Interval[]>): boolean {
-  return Object.keys(queues).length >= 6;
+  return Object.keys(queues).length >= 10;
+}
+
+function pickBaseBlock(dateBlocks: RawBlock[]): RawBlock | undefined {
+  const fullMain = dateBlocks.filter(
+    (b) => isFullSchedule(b.queues) && !b.additional,
+  );
+  if (fullMain.length > 0) {
+    // Prefer the richest full schedule; ties → first on page (newest).
+    return [...fullMain].sort(
+      (a, b) =>
+        Object.keys(b.queues).length - Object.keys(a.queues).length ||
+        a.index - b.index,
+    )[0];
+  }
+  const fullAny = dateBlocks.filter((b) => isFullSchedule(b.queues));
+  return fullAny[0] ?? dateBlocks[0];
 }
 
 /**
@@ -259,8 +280,7 @@ export function parseHoeSchedule(html: string): DaySchedule[] {
 
   for (const date of dates) {
     const dateBlocks = blocks.filter((b) => b.date === date);
-    const fullBlocks = dateBlocks.filter((b) => isFullSchedule(b.queues));
-    const base = fullBlocks[0] ?? dateBlocks[0];
+    const base = pickBaseBlock(dateBlocks);
     if (!base) continue;
 
     const queues: Record<string, Interval[]> = {};
@@ -276,9 +296,13 @@ export function parseHoeSchedule(html: string): DaySchedule[] {
     let note = base.note;
     for (const patch of newerPatches) {
       if (patch.note) note = patch.note;
+      const patchIsPartial =
+        patch.additional || !isFullSchedule(patch.queues);
       for (const [id, intervals] of Object.entries(patch.queues)) {
-        if (patch.additional && queues[id]) {
-          queues[id] = mergeIntervals(queues[id], intervals);
+        if (patchIsPartial) {
+          queues[id] = queues[id]
+            ? mergeIntervals(queues[id], intervals)
+            : intervals.map((iv) => ({ ...iv }));
         } else {
           queues[id] = intervals.map((iv) => ({ ...iv }));
         }
