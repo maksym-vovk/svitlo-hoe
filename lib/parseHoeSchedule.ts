@@ -26,7 +26,7 @@ const DATE_UK_RE = new RegExp(
 // HOE sometimes writes "Підчерга 5.1." (trailing dot) before the dash.
 // Capture until the next queue so "вимкнень немає" is kept as a real queue.
 const QUEUE_LINE_RE =
-  /Підчерга\s+(\d)\.(\d)\.?\s*[–—\-]\s*(.*?)(?=\s*Підчерга\s+\d\.\d|$)/gis;
+  /Підчерга\s+(\d)\.(\d)\.?\s*[–—\-]\s*([\s\S]*?)(?=\s*Підчерга\s+\d\.\d|$)/gi;
 const INTERVAL_RE = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g;
 const NO_OUTAGE_RE =
   /(?:вимкнень|відключень)\s+немає|немає\s+(?:вимкнень|відключень)/i;
