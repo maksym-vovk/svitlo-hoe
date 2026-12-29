@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { extractGpvPostPaths } from "@/lib/fetchHoeSchedule";
 import { mergeScheduleSources } from "@/lib/mergeSchedules";
 import { parseHoeSchedule } from "@/lib/parseHoeSchedule";
-import { validateSchedule } from "@/lib/validateSchedule";
+import { retainValidDays, validateSchedule } from "@/lib/validateSchedule";
 
 const fixtures = join(process.cwd(), "lib/__fixtures__/hoe");
 
@@ -54,6 +54,18 @@ describe("parseHoeSchedule", () => {
       { from: "20:00", to: "22:00" },
     ]);
   });
+
+  it("keeps queues marked as no outages", () => {
+    const days = parseHoeSchedule(readFixture("news-post-no-outages.html"));
+    assert.equal(days.length, 1);
+    assert.equal(days[0].date, "2026-12-26");
+    assert.equal(Object.keys(days[0].queues).length, 12);
+    assert.deepEqual(days[0].queues["1.1"], [{ from: "20:00", to: "22:00" }]);
+    assert.deepEqual(days[0].queues["1.2"], []);
+    assert.deepEqual(days[0].queues["3.1"], []);
+    assert.deepEqual(days[0].queues["6.2"], []);
+    assert.equal(validateSchedule(days, { requireDays: true }).ok, true);
+  });
 });
 
 describe("validateSchedule", () => {
@@ -79,6 +91,53 @@ describe("validateSchedule", () => {
     ]);
     assert.equal(result.ok, false);
   });
+
+  it("accepts empty intervals as a published no-outage queue", () => {
+    const result = validateSchedule([
+      {
+        date: "2026-12-26",
+        note: null,
+        queues: {
+          "1.1": [{ from: "20:00", to: "22:00" }],
+          "1.2": [],
+          "2.1": [{ from: "17:00", to: "20:00" }],
+          "2.2": [{ from: "17:00", to: "20:00" }],
+          "3.1": [],
+          "3.2": [],
+          "4.1": [],
+          "4.2": [],
+          "5.1": [{ from: "15:00", to: "17:00" }],
+          "5.2": [{ from: "15:00", to: "17:00" }],
+          "6.1": [],
+          "6.2": [],
+        },
+      },
+    ]);
+    assert.equal(result.ok, true);
+  });
+});
+
+describe("retainValidDays", () => {
+  it("drops a broken historical day and keeps a valid one", () => {
+    const valid = parseHoeSchedule(readFixture("page-full-only.html"));
+    const broken: (typeof valid)[number] = {
+      date: "2026-12-26",
+      note: null,
+      queues: {
+        "1.1": [{ from: "20:00", to: "22:00" }],
+        "2.1": [{ from: "17:00", to: "20:00" }],
+        "2.2": [{ from: "17:00", to: "20:00" }],
+        "5.1": [{ from: "15:00", to: "17:00" }],
+        "5.2": [{ from: "15:00", to: "17:00" }],
+      },
+    };
+
+    const retained = retainValidDays([...valid, broken]);
+    assert.equal(retained.days.length, 1);
+    assert.equal(retained.days[0].date, "2026-11-27");
+    assert.equal(retained.dropped.length, 1);
+    assert.match(retained.dropped[0], /2026-12-26/);
+  });
 });
 
 describe("mergeScheduleSources", () => {
@@ -99,6 +158,16 @@ describe("mergeScheduleSources", () => {
       { from: "20:00", to: "22:00" },
     ]);
     assert.equal(merged[0].note, "оновлено 12:30");
+  });
+
+  it("does not let a no-outage day hide a full current day", () => {
+    const today = parseHoeSchedule(readFixture("page-full-only.html"));
+    const older = parseHoeSchedule(readFixture("news-post-no-outages.html"));
+    const merged = mergeScheduleSources([today, older]);
+    const retained = retainValidDays(merged);
+    assert.equal(validateSchedule(retained.days, { requireDays: true }).ok, true);
+    assert.equal(retained.days.some((day) => day.date === "2026-11-27"), true);
+    assert.equal(retained.days.some((day) => day.date === "2026-12-26"), true);
   });
 });
 

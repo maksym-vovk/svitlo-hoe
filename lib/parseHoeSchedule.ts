@@ -24,9 +24,12 @@ const DATE_UK_RE = new RegExp(
   "i",
 );
 // HOE sometimes writes "Підчерга 5.1." (trailing dot) before the dash.
+// Capture until the next queue so "вимкнень немає" is kept as a real queue.
 const QUEUE_LINE_RE =
-  /Підчерга\s+(\d)\.(\d)\.?\s*[–—\-]\s*([0-9:;\s\-–—]+)/gi;
+  /Підчерга\s+(\d)\.(\d)\.?\s*[–—\-]\s*(.*?)(?=\s*Підчерга\s+\d\.\d|$)/gis;
 const INTERVAL_RE = /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/g;
+const NO_OUTAGE_RE =
+  /(?:вимкнень|відключень)\s+немає|немає\s+(?:вимкнень|відключень)/i;
 
 type RawBlock = {
   index: number;
@@ -153,9 +156,12 @@ function parseQueuesFromBlock(block: string): Record<string, Interval[]> {
   let match: RegExpExecArray | null;
   while ((match = QUEUE_LINE_RE.exec(block)) !== null) {
     const id = `${match[1]}.${match[2]}`;
-    const intervals = parseIntervals(match[3]);
+    const raw = match[3];
+    const intervals = parseIntervals(raw);
     if (intervals.length > 0) {
       queues[id] = intervals;
+    } else if (NO_OUTAGE_RE.test(raw)) {
+      queues[id] = [];
     }
   }
   return queues;

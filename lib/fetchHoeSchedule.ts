@@ -1,7 +1,7 @@
 import { mergeScheduleSources } from "@/lib/mergeSchedules";
 import { parseHoeSchedule, SOURCE_URL } from "@/lib/parseHoeSchedule";
 import type { DaySchedule } from "@/lib/types";
-import { validateSchedule } from "@/lib/validateSchedule";
+import { retainValidDays, validateSchedule } from "@/lib/validateSchedule";
 
 const NEWS_INDEX_URL = "https://hoe.com.ua/post/novini-kompaniji";
 const USER_AGENT =
@@ -97,15 +97,17 @@ export async function loadHoeSchedule(): Promise<LoadScheduleResult> {
     throw new Error(errors[0] || "Не вдалося завантажити джерела HOE");
   }
 
-  const days = mergeScheduleSources(sources);
+  const merged = mergeScheduleSources(sources);
+  const { days, dropped } = retainValidDays(merged);
   const validation = validateSchedule(days, { requireDays: true });
   if (!validation.ok) {
-    throw new Error(validation.reason);
+    throw new Error(dropped[0] || validation.reason);
   }
 
+  const warnings = [...errors, ...dropped];
   return {
     days,
     source: sourceLabels.join(" + "),
-    warning: errors.length > 0 ? errors.join("; ") : undefined,
+    warning: warnings.length > 0 ? warnings.join("; ") : undefined,
   };
 }

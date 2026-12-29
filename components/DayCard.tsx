@@ -32,7 +32,8 @@ function isActiveSegment(
 
 export function DayCard({ day, queue, nowMinutes }: Props) {
   const todayIso = useKyivToday();
-  const intervals = day.queues[queue] ?? [];
+  const hasQueue = Object.prototype.hasOwnProperty.call(day.queues, queue);
+  const intervals = hasQueue ? day.queues[queue] : [];
   const segments = buildDaySegments(intervals);
   const isToday = todayIso != null && day.date === todayIso;
   const isTomorrow =
@@ -64,7 +65,7 @@ export function DayCard({ day, queue, nowMinutes }: Props) {
         }
       />
 
-      {intervals.length > 0 ? (
+      {hasQueue ? (
         <ul className={styles.list}>
           {segments.map((segment) => {
             const active =

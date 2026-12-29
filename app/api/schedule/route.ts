@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { loadHoeSchedule } from "@/lib/fetchHoeSchedule";
 import { SOURCE_URL } from "@/lib/parseHoeSchedule";
 import type { ScheduleResponse } from "@/lib/types";
-import { validateSchedule } from "@/lib/validateSchedule";
+import { retainValidDays, validateSchedule } from "@/lib/validateSchedule";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -28,19 +28,19 @@ function withMeta(
 
 async function loadFresh(): Promise<ScheduleResponse> {
   const loaded = await loadHoeSchedule();
-  const validation = validateSchedule(loaded.days, { requireDays: true });
+  const { days, dropped } = retainValidDays(loaded.days);
+  const validation = validateSchedule(days, { requireDays: true });
   if (!validation.ok) {
-    throw new Error(validation.reason);
+    throw new Error(dropped[0] || validation.reason);
   }
 
+  const warning = [loaded.warning, ...dropped].filter(Boolean).join("; ");
   const payload = withMeta(
     {
-      days: loaded.days,
+      days,
       source: loaded.source || SOURCE_URL,
     },
-    loaded.warning
-      ? { warning: loaded.warning, stale: false }
-      : { stale: false },
+    warning ? { warning, stale: false } : { stale: false },
   );
 
   lastGood = { ...payload, cached: false };
